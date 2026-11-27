@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Intelligent Task Scheduling and Resource Allocation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#070b1a;--bg2:#0d1330;--glass:rgba(255,255,255,.06);--line:rgba(255,255,255,.12);--tx:#e8ecff;--mut:#8f9bc7;--pu:#8b5cf6;--bl:#3b82f6;--cy:#22d3ee;--pk:#f472b6;--gn:#34d399;--r:18px}
+*{box-sizing:border-box;margin:0}
+html{scroll-behavior:smooth}
+body{font-family:"Space Grotesk",system-ui,sans-serif;color:var(--tx);background:radial-gradient(900px 500px at 85% -10%,rgba(139,92,246,.28),transparent),radial-gradient(700px 500px at 0% 100%,rgba(34,211,238,.16),transparent),var(--bg);min-height:100vh;line-height:1.55}
+.sidebar{position:fixed;inset:0 auto 0 0;width:250px;padding:24px 16px;background:rgba(10,15,38,.8);backdrop-filter:blur(18px);border-right:1px solid var(--line);display:flex;flex-direction:column;gap:22px;z-index:20;transition:transform .3s}
+.brand{display:flex;align-items:center;gap:10px;font-size:1.25rem}
+.logo{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:linear-gradient(135deg,var(--pu),var(--cy))}
+nav{display:flex;flex-direction:column;gap:4px}
+nav a{color:var(--mut);text-decoration:none;padding:11px 14px;border-radius:12px;transition:.2s}
+nav a:hover{background:var(--glass);color:var(--tx)}
+nav a.on{color:#fff;background:linear-gradient(90deg,rgba(139,92,246,.45),rgba(59,130,246,.2));box-shadow:inset 3px 0 0 var(--cy)}
+.foot{margin-top:auto;color:var(--mut);font-size:.8rem}
+.burger{display:none;position:fixed;top:12px;left:12px;z-index:30;background:var(--bg2);color:var(--tx);border:1px solid var(--line);border-radius:10px;font-size:1.3rem;padding:6px 12px;cursor:pointer}
+main{margin-left:250px;padding:36px clamp(16px,4vw,48px);max-width:1200px}
+.view{display:none}.view.active{display:block;animation:in .35s ease}
+@keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1}}
+h1{font-size:clamp(1.8rem,4vw,2.8rem);line-height:1.15;letter-spacing:-.02em;background:linear-gradient(90deg,#fff,var(--cy) 60%,var(--pu));-webkit-background-clip:text;background-clip:text;color:transparent;max-width:20ch}
+h2{font-size:clamp(1.5rem,3vw,2rem);margin-bottom:18px;letter-spacing:-.01em}
+h3{margin-bottom:10px}
+.lead{color:var(--mut);max-width:62ch;margin:14px 0 26px}
+.card{background:var(--glass);border:1px solid var(--line);border-radius:var(--r);padding:22px;margin-bottom:18px;backdrop-filter:blur(14px)}
+.card p+p,.card .muted{margin-top:10px}
+.muted{color:var(--mut);font-size:.9rem}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-bottom:18px}
+.stat{background:var(--glass);border:1px solid var(--line);border-radius:var(--r);padding:20px;transition:.25s}
+.stat:hover{transform:translateY(-4px);border-color:var(--pu);box-shadow:0 12px 30px rgba(139,92,246,.25)}
+.stat b{display:block;font-size:2.3rem;color:var(--cy)}.stat span{color:var(--mut)}
+.btn{margin-top:16px;border:0;cursor:pointer;color:#fff;font:inherit;font-weight:700;padding:12px 22px;border-radius:12px;background:linear-gradient(90deg,var(--pu),var(--bl));transition:.2s}
+.btn:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(59,130,246,.45)}
+.input{width:100%;max-width:420px;margin-bottom:14px;padding:12px 16px;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.3);color:var(--tx);font:inherit}
+.input:focus,.btn:focus-visible,nav a:focus-visible{outline:2px solid var(--cy)}
+.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:420px}
+th,td{padding:11px 14px;text-align:left;border-bottom:1px solid var(--line)}
+th{color:var(--mut);font-weight:500}
+#taskTable th{cursor:pointer;user-select:none}#taskTable th:hover{color:var(--cy)}
+tbody tr:hover{background:rgba(139,92,246,.1)}
+tr.take{background:rgba(52,211,153,.1)}
+.pri{display:inline-flex;align-items:center;gap:8px}
+.pri i{width:8px;height:8px;border-radius:50%}
+.pri.h i{background:var(--pk);box-shadow:0 0 8px var(--pk)}.pri.m i{background:var(--bl)}.pri.l i{background:var(--cy)}
+.bar{display:inline-block;height:6px;border-radius:3px;background:linear-gradient(90deg,var(--pu),var(--cy));vertical-align:middle;margin-left:6px}
+.steps{padding-left:20px;color:var(--mut)}
+.chips{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.chip{padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--mut);font-size:.9rem;transition:.3s}
+.chip small{display:block;font-size:.72rem}
+.chip.sel{color:#fff;border-color:var(--cy);background:rgba(34,211,238,.16);box-shadow:0 0 18px rgba(34,211,238,.4);transform:translateY(-3px)}
+.chip.sel2{border-color:var(--pk);background:rgba(244,114,182,.16);box-shadow:0 0 18px rgba(244,114,182,.4);color:#fff}
+.kpis{display:flex;flex-wrap:wrap;gap:12px 28px;margin-top:16px}.kpis b{color:var(--cy);font-size:1.4rem}
+.tag{padding:3px 10px;border-radius:99px;font-size:.8rem;font-weight:700}
+.tag.inc{background:rgba(52,211,153,.2);color:var(--gn)}.tag.exc{background:rgba(244,114,182,.2);color:var(--pk)}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.rcard h3{color:var(--cy)}
+.rcard .t{display:flex;justify-content:space-between;padding:8px 12px;margin-top:6px;border-radius:10px;background:rgba(139,92,246,.18);border-left:3px solid var(--pu)}
+.tl{position:relative;margin-top:14px}
+.axis{position:relative;height:22px;color:var(--mut);font-size:.72rem}
+.axis span{position:absolute;transform:translateX(-50%)}
+.lane{position:relative;height:38px;margin-bottom:6px;border-radius:10px;background:rgba(255,255,255,.04)}
+.lane em{position:absolute;left:8px;top:9px;font-size:.7rem;color:var(--mut);font-style:normal;z-index:1;pointer-events:none}
+.seg{position:absolute;top:4px;bottom:4px;border-radius:8px;display:grid;place-items:center;font-size:.72rem;font-weight:700;color:#fff;background:linear-gradient(90deg,var(--pu),var(--bl));border:1px solid rgba(255,255,255,.35);animation:grow .6s ease both;transform-origin:left}
+.seg.c1{background:linear-gradient(90deg,var(--bl),var(--cy))}.seg.c2{background:linear-gradient(90deg,var(--pu),var(--pk))}
+@keyframes grow{from{transform:scaleX(0)}}
+.perf{display:grid;gap:14px;margin-top:6px}
+.pbar{height:34px;border-radius:10px;min-width:6%;display:flex;align-items:center;padding:0 12px;font-weight:700;transition:width .8s}
+.ring{display:grid;grid-template-columns:auto 1fr;gap:30px;align-items:center}
+.ring svg{width:220px;height:220px;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:16;stroke-linecap:round}
+.ring .bg{stroke:rgba(255,255,255,.1)}.ring .fg{stroke:url(#g);transition:stroke-dashoffset 1.4s ease}
+.ringwrap{position:relative}.ringwrap div{position:absolute;inset:0;display:grid;place-items:center;font-size:2.1rem;font-weight:700}
+.formula{font-size:1.3rem;color:var(--cy);margin:10px 0}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+@media(max-width:860px){.sidebar{transform:translateX(-100%)}.sidebar.open{transform:none}.burger{display:block}main{margin-left:0;padding-top:64px}.ring{grid-template-columns:1fr;justify-items:center}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+html{scroll-padding-top:env(safe-area-inset-top,0px)}body{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}.burger{top:calc(12px + env(safe-area-inset-top,0px))}
+</style>
+</head>
+<body>
+<button class="burger" id="burger" aria-label="Toggle menu">☰</button>
+<aside class="sidebar" id="sidebar">
+  <div class="brand"><span class="logo">⚡</span><b>SchedulrX</b></div>
+  <nav id="nav">
+    <a href="#dashboard" data-v="dashboard">Dashboard</a>
+    <a href="#tasks" data-v="tasks">Task Management</a>
+    <a href="#greedy" data-v="greedy">Greedy Algorithm</a>
+    <a href="#dp" data-v="dp">Dynamic Programming</a>
+    <a href="#resources" data-v="resources">Resource Allocation</a>
+    <a href="#performance" data-v="performance">Performance</a>
+    <a href="#compare" data-v="compare">Greedy vs DP</a>
+    <a href="#utilization" data-v="utilization">Utilization</a>
+  </nav>
+  <p class="foot">DAA Project<br>Greedy · DP · Interval Partitioning</p>
+</aside>
+
+<main>
+<section class="view" id="dashboard">
+  <h1>Intelligent Task Scheduling and Resource Allocation</h1>
+  <p class="lead">Fifteen prioritised tasks, three resources. Compare how Greedy Activity Selection and Weighted Interval Scheduling choose tasks, then see how Interval Partitioning assigns every task to a resource without overlap.</p>
+  <div class="stats" id="stats"></div>
+  <div class="card"><h3>How to explore</h3>
+    <p>Browse the data in <b>Task Management</b>, run each algorithm from its own page, then check <b>Performance</b> and <b>Utilization</b>. Every number on this site is calculated in your browser when the page loads or when you press a button.</p>
+  </div>
+</section>
+
+<section class="view" id="tasks">
+  <h2>Task Management</h2>
+  <div class="card">
+    <input id="search" class="input" type="search" placeholder="Search by task ID, time or priority…">
+    <div class="tablewrap"><table id="taskTable"><thead><tr>
+      <th data-k="id">Task ID</th><th data-k="start">Start</th><th data-k="finish">Finish</th><th data-k="priority">Priority</th>
+    </tr></thead><tbody></tbody></table></div>
+    <p class="muted">Click a column heading to sort. Click again to reverse.</p>
+  </div>
+</section>
+
+<section class="view" id="greedy">
+  <h2>Greedy Algorithm: Activity Selection</h2>
+  <div class="card"><h3>How it works</h3>
+    <ol class="steps"><li>Sort all tasks by finish time.</li><li>Select the first task.</li><li>Walk through the rest: select a task if its start time is at or after the last selected finish time.</li></ol>
+    <p class="muted">Greedy maximises the <b>number</b> of tasks and ignores priority.</p>
+    <button class="btn" id="runGreedy">Run Greedy Algorithm</button>
+  </div>
+  <div id="greedyOut"></div>
+</section>
+
+<section class="view" id="dp">
+  <h2>Dynamic Programming: Weighted Interval Scheduling</h2>
+  <div class="card"><h3>How it works</h3>
+    <p>Tasks are sorted by finish time. For each task i, find p(i), the number of earlier tasks that finish by its start time. Then compare two choices:</p>
+    <p><span class="tag inc">Include</span> priority + DP[p(i)] &nbsp; <span class="tag exc">Exclude</span> DP[i−1]. &nbsp; DP[i] keeps the larger value.</p>
+    <button class="btn" id="runDP">Run Dynamic Programming</button>
+  </div>
+  <div id="dpOut"></div>
+</section>
+
+<section class="view" id="resources">
+  <h2>Resource Allocation: Interval Partitioning</h2>
+  <div class="card"><p>Tasks are sorted by start time. Each task goes to the free resource that became free earliest. A resource is free when its last task finishes at or before the new task starts, so no overlaps are possible.</p>
+    <button class="btn" id="runAlloc">Re-run Allocation</button></div>
+  <div id="allocOut"></div>
+</section>
+
+<section class="view" id="performance">
+  <h2>Performance Comparison</h2>
+  <div class="card"><p>Each algorithm runs 1000 times on the 15 tasks. The chart shows the measured average per run, so values change slightly every run.</p>
+    <button class="btn" id="runPerf">Run Benchmark</button></div>
+  <div id="perfOut"></div>
+  <div class="card"><h3>Complexity</h3>
+    <div class="tablewrap"><table><thead><tr><th>Algorithm</th><th>Time</th><th>Space</th></tr></thead><tbody>
+      <tr><td>Greedy</td><td>O(n log n)</td><td>O(n)</td></tr>
+      <tr><td>Dynamic Programming</td><td>O(n log n)</td><td>O(n)</td></tr>
+      <tr><td>Interval Partitioning</td><td>O(n log n + n·k)</td><td>O(n + k)</td></tr></tbody></table></div>
+    <p class="muted">Sorting costs O(n log n) in both. DP finds p(i) by binary search in the Python version, then fills the table in O(n). Here k is the number of resources.</p>
+  </div>
+</section>
+
+<section class="view" id="compare">
+  <h2>Greedy vs DP: Why Results Differ</h2>
+  <div class="card"><p>Four tasks: A, B, C (priority 2 each, 1→2, 2→3, 3→4) and D (priority 20, 1→4). D overlaps all three.</p></div>
+  <div id="compareOut"></div>
+</section>
+
+<section class="view" id="utilization">
+  <h2>Resource Utilization</h2>
+  <div id="utilOut"></div>
+</section>
+</main>
+<script>
+/* ---------- Data (identical to task_scheduler.py) ---------- */
+const TASKS = [
+  {id:"T1",start:1,finish:3,priority:5},{id:"T2",start:2,finish:5,priority:8},
+  {id:"T3",start:4,finish:6,priority:6},{id:"T4",start:6,finish:8,priority:10},
+  {id:"T5",start:5,finish:9,priority:7},{id:"T6",start:8,finish:10,priority:9},
+  {id:"T7",start:3,finish:7,priority:12},{id:"T8",start:9,finish:11,priority:4},
+  {id:"T9",start:10,finish:13,priority:11},{id:"T10",start:11,finish:14,priority:6},
+  {id:"T11",start:13,finish:15,priority:8},{id:"T12",start:14,finish:17,priority:13},
+  {id:"T13",start:16,finish:19,priority:7},{id:"T14",start:18,finish:20,priority:10},
+  {id:"T15",start:19,finish:22,priority:15}
+];
+const RESOURCES = ["Resource 1","Resource 2","Resource 3"];
+const TEST_TASKS = [
+  {id:"A",start:1,finish:2,priority:2},{id:"B",start:2,finish:3,priority:2},
+  {id:"C",start:3,finish:4,priority:2},{id:"D",start:1,finish:4,priority:20}
+];
+
+/* ---------- Algorithms (JavaScript ports of the Python functions) ---------- */
+function greedyScheduling(tasks){
+  const s = [...tasks].sort((a,b)=>a.finish-b.finish);
+  const sel = [s[0]];
+  let last = s[0].finish;
+  for(const t of s.slice(1)){
+    if(t.start >= last){ sel.push(t); last = t.finish; }
+  }
+  return sel;
+}
+
+function dpScheduling(tasks){
+  const s = [...tasks].sort((a,b)=>a.finish-b.finish);
+  const n = s.length;
+  // bisect_right(finish_times, start, 0, i): count of earlier tasks finishing <= start
+  const comp = s.map((t,i)=>{ let c=0; while(c<i && s[c].finish<=t.start) c++; return c; });
+  const dp = new Array(n+1).fill(0), rows = [];
+  for(let i=1;i<=n;i++){
+    const t = s[i-1];
+    const inc = t.priority + dp[comp[i-1]], exc = dp[i-1];
+    dp[i] = Math.max(inc, exc);
+    rows.push({i, task:t, p:comp[i-1], inc, exc, v:dp[i], take:inc>exc});
+  }
+  const sel = [];
+  let i = n;
+  while(i>0){
+    const t = s[i-1];
+    if(t.priority + dp[comp[i-1]] > dp[i-1]){ sel.push(t); i = comp[i-1]; }
+    else i--;
+  }
+  sel.reverse();
+  return {sel, dp, rows};
+}
+
+function allocateResources(tasks, resources){
+  const s = [...tasks].sort((a,b)=>a.start-b.start);
+  const ends = resources.map(()=>0);
+  const allocation = {}; resources.forEach(r=>allocation[r]=[]);
+  const unallocated = [];
+  for(const t of s){
+    let best = -1;
+    for(let i=0;i<resources.length;i++){
+      if(ends[i] <= t.start && (best === -1 || ends[i] < ends[best])) best = i;
+    }
+    if(best === -1) unallocated.push(t);
+    else { allocation[resources[best]].push(t); ends[best] = t.finish; }
+  }
+  return {allocation, unallocated};
+}
+
+function utilizationStats(tasks, resources, unallocated){
+  const busy = tasks.reduce((a,t)=>a+t.finish-t.start,0);
+  const duration = Math.max(...tasks.map(t=>t.finish)) - Math.min(...tasks.map(t=>t.start));
+  const avail = resources.length * duration;
+  return {busy, duration, avail, util:(busy/avail)*100, allocated:tasks.length-unallocated.length};
+}
+
+/* ---------- Helpers ---------- */
+const $ = s => document.querySelector(s);
+const sum = a => a.reduce((x,t)=>x+t.priority,0);
+const ids = a => a.map(t=>t.id).join(", ") || "None";
+const priClass = p => p>=10 ? "h" : p>=7 ? "m" : "l";
+const priLabel = p => p>=10 ? "High" : p>=7 ? "Medium" : "Low";
+
+function timeline(lanes, tasks){
+  const min = Math.min(...tasks.map(t=>t.start)), max = Math.max(...tasks.map(t=>t.finish)), span = max-min;
+  let axis = "";
+  for(let v=min; v<=max; v++) axis += `<span style="left:${(v-min)/span*100}%">${v}</span>`;
+  const rows = lanes.map(l=>`<div class="lane"><em>${l.label}</em>${l.items.map((t,k)=>
+    `<div class="seg ${l.cls||""}" title="${t.id}: ${t.start} to ${t.finish}" style="left:${(t.start-min)/span*100}%;width:${(t.finish-t.start)/span*100}%;animation-delay:${k*60}ms">${t.id}</div>`).join("")}</div>`).join("");
+  return `<div class="tl"><div class="axis">${axis}</div>${rows}</div>`;
+}
+
+function chips(all, selected, cls="sel"){
+  const set = new Set(selected.map(t=>t.id));
+  return `<div class="chips">${all.map(t=>`<div class="chip ${set.has(t.id)?cls:""}">${t.id}<small>${t.start}→${t.finish} · P${t.priority}</small></div>`).join("")}</div>`;
+}
+
+/* ---------- Dashboard ---------- */
+const alloc = allocateResources(TASKS, RESOURCES);
+const U = utilizationStats(TASKS, RESOURCES, alloc.unallocated);
+
+function renderStats(){
+  const items = [
+    [TASKS.length,"Total tasks"],[RESOURCES.length,"Available resources"],
+    [U.allocated,"Allocated tasks"],[U.util.toFixed(2)+"%","Resource utilization"]
+  ];
+  $("#stats").innerHTML = items.map(([v,l])=>`<div class="stat"><b>${v}</b><span>${l}</span></div>`).join("");
+}
+
+/* ---------- Task table with search and sort ---------- */
+let sortKey = "id", sortDir = 1;
+function renderTasks(){
+  const q = $("#search").value.trim().toLowerCase();
+  let rows = TASKS.filter(t=>!q || [t.id,t.start,t.finish,t.priority,priLabel(t.priority)].join(" ").toLowerCase().includes(q));
+  rows.sort((a,b)=>{
+    if(sortKey==="id") return (parseInt(a.id.slice(1))-parseInt(b.id.slice(1)))*sortDir;
+    return (a[sortKey]-b[sortKey])*sortDir;
+  });
+  $("#taskTable tbody").innerHTML = rows.length ? rows.map(t=>`<tr><td><b>${t.id}</b></td><td>${t.start}</td><td>${t.finish}</td>
+    <td><span class="pri ${priClass(t.priority)}"><i></i>${t.priority} · ${priLabel(t.priority)}</span><span class="bar" style="width:${t.priority*5}px"></span></td></tr>`).join("")
+    : `<tr><td colspan="4" class="muted">No tasks match “${q}”. Clear the search to see all 15.</td></tr>`;
+  document.querySelectorAll("#taskTable th").forEach(th=>{
+    const k = th.dataset.k; th.textContent = th.textContent.replace(/ [▲▼]$/,"") + (k===sortKey ? (sortDir===1?" ▲":" ▼") : "");
+  });
+}
+$("#search").addEventListener("input", renderTasks);
+document.querySelectorAll("#taskTable th").forEach(th=>th.addEventListener("click",()=>{
+  if(sortKey===th.dataset.k) sortDir*=-1; else { sortKey=th.dataset.k; sortDir=1; }
+  renderTasks();
+}));
+
+/* ---------- Greedy ---------- */
+function runGreedy(){
+  const r = greedyScheduling(TASKS);
+  $("#greedyOut").innerHTML = `<div class="card"><h3>Selected tasks</h3>
+    <div class="kpis"><div><b>${r.length}</b><br>tasks selected</div><div><b>${sum(r)}</b><br>total priority</div><div><b>${ids(r)}</b><br>order chosen</div></div>
+    ${timeline([{label:"Greedy",items:r,cls:"c1"}],TASKS)}
+    <p class="muted">All 15 tasks below. Glowing ones were selected.</p>${chips(TASKS,r)}</div>`;
+}
+
+/* ---------- DP ---------- */
+function runDP(){
+  const r = dpScheduling(TASKS), pick = new Set(r.sel.map(t=>t.id));
+  $("#dpOut").innerHTML = `<div class="card"><h3>Result</h3>
+    <div class="kpis"><div><b>${r.sel.length}</b><br>tasks selected</div><div><b>${r.dp[r.dp.length-1]}</b><br>maximum total priority</div><div><b>${ids(r.sel)}</b><br>selected tasks</div></div>
+    ${timeline([{label:"DP",items:r.sel,cls:"c2"}],TASKS)}</div>
+    <div class="card"><h3>DP table</h3>
+    <div class="tablewrap"><table><thead><tr><th>i</th><th>Task</th><th>p(i)</th><th>Include</th><th>Exclude</th><th>DP[i]</th><th>Decision</th></tr></thead><tbody>
+    <tr><td>0</td><td>–</td><td>–</td><td>–</td><td>–</td><td><b>0</b></td><td>Base case</td></tr>
+    ${r.rows.map(x=>`<tr class="${pick.has(x.task.id)?"take":""}"><td>${x.i}</td><td><b>${x.task.id}</b></td><td>${x.p}</td>
+      <td>${x.task.priority} + DP[${x.p}] = ${x.inc}</td><td>DP[${x.i-1}] = ${x.exc}</td><td><b>${x.v}</b></td>
+      <td><span class="tag ${x.take?"inc":"exc"}">${x.take?"Include":"Exclude"}</span></td></tr>`).join("")}
+    </tbody></table></div>
+    <p class="muted">Green rows are in the final answer, found by tracing back from DP[15]. A row can say Include and still be absent from the answer if a later task replaced it.</p></div>`;
+}
+
+/* ---------- Resource allocation ---------- */
+function renderAlloc(){
+  const a = allocateResources(TASKS, RESOURCES);
+  const cards = RESOURCES.map((r,k)=>{
+    const list = a.allocation[r], busy = list.reduce((x,t)=>x+t.finish-t.start,0);
+    return `<div class="card rcard"><h3>${r}</h3>${list.map(t=>`<div class="t"><b>${t.id}</b><span>${t.start} → ${t.finish}</span></div>`).join("")||"<p class='muted'>No tasks assigned.</p>"}
+      <p style="margin-top:14px">Busy time: <b>${busy}</b> · Tasks: <b>${list.length}</b></p></div>`;
+  }).join("");
+  const lanes = RESOURCES.map((r,k)=>({label:r,items:a.allocation[r],cls:["","c1","c2"][k]}));
+  $("#allocOut").innerHTML = `<div class="grid3">${cards}</div>
+    <div class="card"><h3>Timeline</h3>${timeline(lanes,TASKS)}</div>
+    <div class="card"><h3>Unallocated tasks</h3><p>${a.unallocated.length ? ids(a.unallocated) : "None. All "+TASKS.length+" tasks were allocated."}</p>
+    <p class="muted">Each lane contains non-overlapping tasks only.</p></div>`;
+}
+
+/* ---------- Performance ---------- */
+function bench(fn, reps=1000){
+  const t0 = performance.now();
+  for(let i=0;i<reps;i++) fn(TASKS);
+  return (performance.now()-t0)/reps;
+}
+function runPerf(){
+  bench(greedyScheduling,200); bench(dpScheduling,200); // warm-up
+  const g = bench(greedyScheduling), d = bench(dpScheduling), m = Math.max(g,d,1e-9);
+  const verdict = g<d ? "Greedy was faster in this test." : d<g ? "Dynamic Programming was faster in this test." : "Both took about the same time.";
+  $("#perfOut").innerHTML = `<div class="card"><h3>Average time per run (ms)</h3><div class="perf">
+    <div><div class="pbar" style="width:${g/m*100}%;background:linear-gradient(90deg,var(--bl),var(--cy))">Greedy ${g.toFixed(6)} ms</div></div>
+    <div><div class="pbar" style="width:${d/m*100}%;background:linear-gradient(90deg,var(--pu),var(--pk))">DP ${d.toFixed(6)} ms</div></div></div>
+    <p style="margin-top:14px"><b>${verdict}</b></p><p class="muted">Measured with performance.now() over 1000 runs in your browser. Results vary between runs and machines.</p></div>`;
+}
+
+/* ---------- Greedy vs DP demo ---------- */
+function renderCompare(){
+  const g = greedyScheduling(TEST_TASKS), d = dpScheduling(TEST_TASKS);
+  $("#compareOut").innerHTML = `<div class="two">
+    <div class="card"><h3>Greedy selects ${ids(g)}</h3><div class="kpis"><div><b>${g.length}</b><br>tasks</div><div><b>${sum(g)}</b><br>total priority</div></div>
+      ${timeline([{label:"Greedy",items:g,cls:"c1"}],TEST_TASKS)}</div>
+    <div class="card"><h3>DP selects ${ids(d.sel)}</h3><div class="kpis"><div><b>${d.sel.length}</b><br>task</div><div><b>${d.dp[d.dp.length-1]}</b><br>maximum total priority</div></div>
+      ${timeline([{label:"DP",items:d.sel,cls:"c2"}],TEST_TASKS)}</div></div>
+    ${chips(TEST_TASKS,g)}
+    <div class="card" style="margin-top:18px"><h3>Why they differ</h3>
+    <p>Greedy sorts by finish time and never looks at priority. A, B and C finish early, so it takes all three for ${sum(g)} priority.</p>
+    <p>DP compares include and exclude at every step. Including D gives 20, which beats ${sum(g)}, so it picks D alone.</p>
+    <p class="muted">Greedy is optimal for the most tasks. DP is optimal for the most total priority.</p></div>`;
+}
+
+/* ---------- Utilization ---------- */
+function renderUtil(){
+  const C = 2*Math.PI*90;
+  $("#utilOut").innerHTML = `<div class="card ring"><div class="ringwrap"><svg viewBox="0 0 220 220">
+    <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22d3ee"/><stop offset="1" stop-color="#8b5cf6"/></linearGradient></defs>
+    <circle class="bg" cx="110" cy="110" r="90"/><circle class="fg" id="fg" cx="110" cy="110" r="90" stroke-dasharray="${C}" stroke-dashoffset="${C}"/></svg>
+    <div>${U.util.toFixed(2)}%</div></div>
+    <div><div class="kpis"><div><b>${U.busy}</b><br>total busy time</div><div><b>${U.avail}</b><br>available resource time</div></div>
+    <p class="formula">(${U.busy} / ${U.avail}) × 100 = ${U.util.toFixed(2)}%</p>
+    <p class="muted">Busy time is the sum of (finish − start) over all tasks. Available time is ${RESOURCES.length} resources × ${U.duration} time units (from ${Math.min(...TASKS.map(t=>t.start))} to ${Math.max(...TASKS.map(t=>t.finish))}).</p></div></div>`;
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{ $("#fg").style.strokeDashoffset = C*(1-U.util/100); }));
+}
+
+/* ---------- Navigation ---------- */
+function show(){
+  const v = (location.hash||"#dashboard").slice(1);
+  const id = document.getElementById(v) && document.getElementById(v).classList.contains("view") ? v : "dashboard";
+  document.querySelectorAll(".view").forEach(s=>s.classList.toggle("active", s.id===id));
+  document.querySelectorAll("#nav a").forEach(a=>a.classList.toggle("on", a.dataset.v===id));
+  $("#sidebar").classList.remove("open");
+  if(id==="utilization") renderUtil();
+  window.scrollTo(0,0);
+}
+window.addEventListener("hashchange", show);
+$("#burger").addEventListener("click", ()=>$("#sidebar").classList.toggle("open"));
+$("#runGreedy").addEventListener("click", runGreedy);
+$("#runDP").addEventListener("click", runDP);
+$("#runAlloc").addEventListener("click", renderAlloc);
+$("#runPerf").addEventListener("click", runPerf);
+
+/* ---------- Init ---------- */
+renderStats(); renderTasks(); renderAlloc(); renderCompare(); runGreedy(); runDP(); runPerf(); show();
+</script>
+</body>
+</html>
